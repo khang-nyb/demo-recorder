@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "demo-recorder": {
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/start.sh"],
+      "env": { "DEMO_RECORDER_OUT_DIR": "${HOME}/demo-recordings" }
+    }
+  }
+}

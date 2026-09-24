@@ -1,0 +1,4 @@
+node_modules/
+*.webm
+*.mp4
+demo-recordings/
