@@ -424,6 +424,7 @@ export function buildStudio(session, edit, { projectDir, sfx, assets }) {
     cursor: { glides, clicks, arrivals, hidden: edit.cursor?.hide === true, size: edit.cursor?.size ?? 1, start: glides[0] ? { x: glides[0].x0, y: glides[0].y0 } : { x: rec.w / 2, y: rec.h / 2 } },
     highlights, callouts, band, keys, urlSegments,
     motionBlur: Boolean(edit.motionBlur),
+    hideCaptions: edit.burnCaptions === false, // same layout and timing, captions delivered as .srt only
   };
   const html = renderHtml(plan, { assets, audio, music });
   return { plan, html, notes, warnings, total, toOut, layout: L };
@@ -517,6 +518,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:rgba(0,0,0
 .csub{font-size:${Math.round(U * 0.024 * fontScale)}px;color:${look.groundMuted}}
 .w,.tw,.lw{display:inline-block}
 .w.hl,.tw.hl,.lw.hl{color:${look.accent}}
+${plan.hideCaptions ? ".cap{display:none!important}" : ""}
 .lower{display:flex;flex-direction:column;gap:2px;padding-left:${L.win.x - (L.band?.x ?? 0)}px}
 .ltitle{font-weight:800;font-size:${Math.round(U * 0.034 * fontScale)}px;letter-spacing:-.015em;color:${look.groundInk}}
 .lsub{font-size:${Math.round(U * 0.022 * fontScale)}px;color:${look.groundMuted}}

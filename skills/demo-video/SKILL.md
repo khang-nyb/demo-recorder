@@ -46,7 +46,7 @@ A **preset** records, per project, the URLs, how to start it, login, selectors, 
 7. **First cut:** `demo_finish {title, kicker, subtitle, outro, accent?}` → MP4 + `session.json` + `notes`/`warnings`/`check`.
 8. **Edit passes** (`references/editing.md`): read the notes; add `chapters` at the marks, fix caption texts/timing, retarget zooms, add/remove callouts, `freeze` on the payoff, `cuts` for dead time. After each pass: `demo_preview {session, at:[intro, each chapter, each hero moment, outro]}` and look at the sheet; fix every `check` error. Then `demo_render`.
 9. **Verify the MP4:** `demo_frames {session, at:[…]}` at the same moments. Hero readable, nothing covering what it explains, band one line, no cut-off text, diacritics fine.
-10. **Deliver & clean up:** copy the MP4 (+ `.srt`, chapters, poster) to the project's evidence folder; restore the snapshot from step 2; report path, duration, the scene list, anything found/fixed while recording, the app state. Offer `demo_studio` (scrub it in the browser) and `demo_export` (YouTube / Reels / GIF …); a vertical version is a re-render with `aspect:"9:16"`, not a crop.
+10. **Deliver & clean up:** copy the MP4 (+ `.srt`, chapters, poster) to the project's evidence folder; restore the snapshot from step 2; report path, duration, the scene list, anything found/fixed while recording, the app state. Offer `demo_studio` (scrub it in the browser) and `demo_export` (YouTube / Reels / GIF …); a vertical version is a re-render with `aspect:"9:16"`, not a crop. When the user wants grading, a sound mix, voice-over or extra footage in **DaVinci Resolve**: `demo_resolve {session}` and `references/davinci-resolve.md`.
 
 ## Pitfalls seen in practice
 
@@ -72,5 +72,6 @@ A **preset** records, per project, the URLs, how to start it, login, selectors, 
 ## Project presets
 
 - Editing reference (edit spec, anchors, recipes): `references/editing.md`
+- Finishing in DaVinci Resolve (package, import, Claude + Resolve MCP, traps): `references/davinci-resolve.md`
 - Public / deployed websites (no repo, no login or a given test account): `references/public-website.md`
 - New project → fill `references/_template.md` into the project repo as `docs/demo-preset.md`

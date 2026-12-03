@@ -12,7 +12,7 @@ It ships two things:
 
 | | |
 |---|---|
-| **MCP server `demo-recorder`** | 24 tools. Recording: `demo_auth`, `demo_start`, `demo_goto`, `demo_caption`, `demo_click`, `demo_fill`, `demo_select`, `demo_press`, `demo_scroll`, `demo_wait` (`fastForward`), `demo_mark`, `demo_eval`, `demo_screenshot`. Directing: `demo_zoom`, `demo_highlight`, `demo_callout`. Editing: `demo_finish` (first cut), `demo_timeline`, `demo_preview` (stills + checks, no render), `demo_render` (re-cut from an edit patch), `demo_frames`, `demo_studio` (HyperFrames Studio in the browser). Delivery: `demo_export` (YouTube, Reels, Shorts, TikTok, X, LinkedIn, GIF, ProRes). |
+| **MCP server `demo-recorder`** | 25 tools. Recording: `demo_auth`, `demo_start`, `demo_goto`, `demo_caption`, `demo_click`, `demo_fill`, `demo_select`, `demo_press`, `demo_scroll`, `demo_wait` (`fastForward`), `demo_mark`, `demo_eval`, `demo_screenshot`. Directing: `demo_zoom`, `demo_highlight`, `demo_callout`. Editing: `demo_finish` (first cut), `demo_timeline`, `demo_preview` (stills + checks, no render), `demo_render` (re-cut from an edit patch), `demo_frames`, `demo_studio` (HyperFrames Studio in the browser). Delivery: `demo_export` (YouTube, Reels, Shorts, TikTok, X, LinkedIn, GIF, ProRes), `demo_resolve` (DaVinci Resolve timeline package). |
 | **Skill `demo-video`** | The workflow: write the script (scenes, hero moments, captions), dry-run, record while directing, cut in passes with previews, verify, deliver, restore. `references/editing.md` holds the edit spec, the scheduler rules, the look and the banned defaults. Per-project presets make the second demo of a project fast. |
 
 ## Install
@@ -94,6 +94,12 @@ demo_render    { session:"…", range:{start:"event:12-1", end:"event:14+2"}, dr
 
 Rendering a 3-minute recording with zooms, a padded frame and overlays takes about 30–40 s on a laptop. Session files from 1.x still render (their captions are burned into the page).
 
+### Finish in DaVinci Resolve
+
+`demo_resolve {session}` writes a folder that DaVinci Resolve (Free or Studio) opens with **File > Import > Timeline**: ProRes picture without burned captions, sound effects and music as separate WAVs, a timeline cut at every scene, captions as `.srt` and markers as `.edl`. Grade, mix and add footage there. With Resolve **Studio 21.1+**, Claude can also drive Resolve through its built-in MCP server (File > Setup AI Assistants). Steps, the routes compared and known traps: [`skills/demo-video/references/davinci-resolve.md`](skills/demo-video/references/davinci-resolve.md).
+
+The timeline is validated against Apple's FCPXML 1.8 DTD and read back with OpenTimelineIO. It has not been tested inside Resolve yet: please open an issue if an import looks wrong.
+
 ## Presets for your projects
 
 The first time you demo a project, the skill works out how to run it and how to log in, learns the selectors, and writes a preset into your repo as `docs/demo-preset.md` (template: `skills/demo-video/references/_template.md`). The next demo of that project starts from the preset. For deployed or public sites, see `skills/demo-video/references/public-website.md`.
@@ -128,6 +134,8 @@ Sau đó khởi động lại Claude Code. Máy cần có Node ≥ 22 và ffmpeg
 **Dùng:** nói với Claude, ví dụ *"quay video demo luồng đăng ký trên http://localhost:5173"* hoặc *"quay tour 1 phút website https://…"*. Video nằm ở `~/demo-recordings/<tên>/<tên>.mp4`.
 
 **Cách hoạt động (v3):** quay nét gấp đôi (2×), dựng bằng HyperFrames như một editor thật: cửa sổ trình duyệt trên nền sạch, camera zoom/lia mượt theo thao tác, con trỏ mượt, dải phụ đề riêng không đè UI, callout đặt cạnh đúng đối tượng có đường nối, tiêu đề chương, intro/outro chữ động, âm thanh click, bản dọc 9:16 cho Reels/Shorts. Claude viết kịch bản theo từng cảnh, chạy thử (chụp màn hình từng bước), rồi quay thật và "đạo diễn" ngay lúc quay (zoom, spotlight, callout). Sau đó Claude dựng video: intro/outro, chuyển cảnh, caption, tiêu đề chương, zoom/pan mượt, cắt đoạn thừa, tua nhanh đoạn chờ, dừng hình ở kết quả, khung nền bo góc, nhạc nền. Mọi thứ nằm trong `session.json` nên bạn chỉ cần nói "zoom vào cột X ở đoạn kết quả", "bỏ đoạn loading" là Claude dựng lại, không phải quay lại. Claude soát khung hình trước khi giao video. Lần đầu làm với một project, Claude lưu preset vào `docs/demo-preset.md` trong repo để lần sau nhanh hơn.
+
+**Dựng tiếp trong DaVinci Resolve:** nói *"xuất sang DaVinci Resolve"*, Claude tạo một thư mục gồm timeline cắt sẵn theo cảnh, hình ProRes không dính phụ đề, hiệu ứng âm thanh và nhạc tách riêng, phụ đề `.srt` và marker. Trong Resolve (Free hay Studio đều được) chọn File > Import > Timeline rồi chỉnh màu, mix tiếng, chèn cảnh quay. Với Resolve Studio 21.1 trở lên, Claude điều khiển được Resolve qua MCP có sẵn (File > Setup AI Assistants).
 
 ## License
 

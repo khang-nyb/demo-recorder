@@ -3,7 +3,7 @@
  * End-to-end self check, the way Claude drives it: MCP over stdio → record a realistic app
  * (fixtures/demo-app.html) with captions, typing, a dropdown, a modal, a slow save that is
  * fast-forwarded, directed zoom / spotlight / callouts → demo_finish (studio engine) →
- * demo_preview stills → demo_render re-cut (chapters, freeze, outro) → demo_frames.
+ * demo_preview stills → demo_render re-cut (chapters, freeze, outro) → demo_resolve → demo_frames.
  *   node selfcheck.mjs            full run (studio engine, ~2–4 min)
  *   node selfcheck.mjs --fast     ffmpeg engine only (no HyperFrames)
  * Exit 0 = everything works. Files stay in the printed folder.
@@ -13,12 +13,14 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const fast = process.argv.includes("--fast");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "demo-recorder-check-"));
 const app = `file://${path.join(import.meta.dirname, "fixtures", "demo-app.html")}`;
 
-const client = new Client({ name: "selfcheck", version: "3.0.0" });
+const client = new Client({ name: "selfcheck", version: "3.1.0" });
 await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(import.meta.dirname, "server.mjs")], env: { ...process.env, DEMO_RECORDER_OUT_DIR: dir } }));
 const call = async (name, args = {}) => {
   const t = Date.now();
@@ -84,6 +86,16 @@ try {
     },
   });
   const r2 = JSON.parse(re.text);
+  if (!fast) {
+    const music = path.join(dir, "music.wav");
+    spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=220:d=90", "-ac", "2", music]);
+    const pack = JSON.parse((await call("demo_resolve", { session: info.session, edit: { music: { file: music } } })).text);
+    const xml = fs.readFileSync(pack.files.timeline, "utf8");
+    if (Math.abs(pack.frames / pack.fps - r2.duration) > 0.15) throw new Error(`Resolve picture is ${pack.frames / pack.fps}s, the MP4 ${r2.duration}s`);
+    if (pack.scenes.reduce((n, c) => n + c.frames, 0) !== pack.frames) throw new Error("Resolve scenes do not add up to the picture");
+    if (pack.files.audio.length !== 2 || !pack.files.subtitles || !xml.includes('name="Bước 2 - Tạo đơn"')) throw new Error(`Resolve package incomplete: ${JSON.stringify(pack.files)}`);
+    for (const m of xml.matchAll(/src="([^"]+)"/g)) if (!fs.existsSync(fileURLToPath(m[1]))) throw new Error(`Resolve timeline points at a missing file: ${m[1]}`);
+  }
   const frames = await call("demo_frames", { session: info.session, at: ["mark:find+1.5", `event:${click.id}`, "mark:result+2"] });
   saveImage(frames, path.join(dir, "frames.png"));
   console.log(`\nOK  final=${r2.output} ${r2.duration?.toFixed?.(1)}s  engine=${r2.engine}  render=${r2.renderSeconds}s\n    notes=${JSON.stringify(r2.notes ?? [])}\n    files=${JSON.stringify(r2.files ?? {})}\n    folder=${dir}`);

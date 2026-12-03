@@ -1,6 +1,6 @@
 {
   "name": "demo-recorder-mcp",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "MCP server: drive a browser with Playwright, record a demo, and edit it into an MP4 with ffmpeg (cards, captions, callouts, zoom/pan, cuts, speed-ups).",
   "type": "module",
   "main": "server.mjs",

@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Demo video recording for Claude Code (MCP + skill)",
-    "version": "3.0.0"
+    "version": "3.1.0"
   },
   "plugins": [
     {
       "name": "demo-recorder",
       "source": "./",
       "description": "Script, record and edit professional demo videos of any web app: 2× capture, HyperFrames studio engine (camera, cursor, captions, callouts, chapters, sound), 16:9 and 9:16.",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "category": "productivity"
     }
   ]

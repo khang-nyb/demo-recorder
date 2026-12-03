@@ -27,10 +27,11 @@ import path from "node:path";
 import { defaultEdit, mergeEdit, rawToOutput, renderEdit, upgradeSession, makeResolver, probeDuration, DEFAULT_FF_LABEL } from "./editor.mjs";
 import { ScreencastRecorder } from "./recorder.mjs";
 import { writeProject, checkProject, snapshotProject, renderProject, finishAudio, writeSideFiles, runHf, ASPECTS } from "./studio.mjs";
+import { writeResolvePackage } from "./resolve.mjs";
 
 const log = (...args) => console.error("[demo-recorder]", ...args);
 const DEFAULT_OUT = process.env.DEMO_RECORDER_OUT_DIR || path.join(os.homedir(), "demo-recordings");
-const VERSION = "3.0.0";
+const VERSION = "3.1.0";
 
 /** One active recording session per server process. */
 let session = null;
@@ -810,7 +811,7 @@ server.registerTool("demo_export", {
   if (!video && file) video = readSession(file).lastRender?.output;
   if (!video || !fs.existsSync(video)) throw new Error("No video to export (render first)");
   const ext = preset === "gif" ? ".gif" : preset === "prores" ? ".mov" : ".mp4";
-  const out = output ?? video.replace(/\.mp4$/, `.${preset}${ext}`);
+  const out = output ?? video.replace(/\.(mp4|mov)$/i, "") + `.${preset}${ext}`;
   const skill = ffmpegSkillDir();
   if (skill && preset !== "web") {
     const args = [path.join(skill, "scripts", "export.py"), video, "--preset", preset, "-o", out, "--json-brief", "--overwrite", ...(maxMb ? ["--max-mb", String(maxMb)] : []), ...(["gif", "prores"].includes(preset) ? [] : ["--normalize"])];
@@ -830,6 +831,36 @@ server.registerTool("demo_export", {
   const r = spawnSync("ffmpeg", ["-v", "error", "-y", ...args], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr.slice(-1200)}`);
   return ok({ via: "built-in", output: out, sizeMb: +(fs.statSync(out).size / 1e6).toFixed(1), note: skill ? undefined : "Install ffmpeg-skill (npx ffmpeg-skill) for platform presets with loudness + upload checks." });
+}));
+
+server.registerTool("demo_resolve", {
+  title: "Hand off to DaVinci Resolve: editable timeline, stems, subtitles, markers",
+  description: "Builds a folder that DaVinci Resolve (Free or Studio) imports with File > Import > Timeline: ProRes picture without burned captions, sound effects and music as separate WAVs, an .fcpxml timeline cut at every scene, captions as .srt (Resolve subtitle track) and scene/callout markers as .edl. For grading, sound mix, extra footage, and titles in Resolve. Camera moves, cursor, callouts and chapter titles are part of the picture: change those with demo_render, then run this again. Studio engine only. Needs a fresh render of the same edit, so it takes about as long as demo_render.",
+  inputSchema: {
+    session: z.string().describe("session.json from demo_finish"),
+    output: z.string().optional().describe("Package folder (default <session folder>/resolve)"),
+    edit: z.record(z.any()).optional().describe("Edit patch for this export only (not saved), e.g. {aspect:\"9:16\"}"),
+  },
+}, safe(async ({ session: file, output, edit: patch }) => {
+  const s = readSession(file);
+  const edit = patch ? mergeEdit(s.edit, patch) : s.edit;
+  if ((edit.engine ?? (s.version >= 3 ? "studio" : "fast")) !== "studio") throw new Error("demo_resolve needs the studio engine: pass edit:{engine:\"studio\"}");
+  const root = path.dirname(file), dir = path.resolve(output ?? path.join(root, "resolve"));
+  const name = s.name ?? "demo";
+  const project = path.join(root, "studio-resolve");
+  const built = writeProject(s, { ...edit, burnCaptions: false, music: null }, project);
+  const clean = path.join(project, "clean.mp4");
+  await renderProject(project, clean, { fps: built.plan.fps, crf: 10 });
+  const { srt } = writeSideFiles(built.plan, clean);
+  const pack = writeResolvePackage({ name, plan: built.plan, clean, srt, music: edit.music, dir });
+  return ok({ ...pack, warnings: built.warnings,
+    next: [
+      "Resolve (Free or Studio): File > Import > Timeline → the .fcpxml. If the folder was moved to another machine, point Resolve at its media/ folder when it asks for the clips.",
+      ...(srt ? ["Media Pool: right-click > Import Subtitle → the .srt, then right-click it > Insert Selected Subtitles to Timeline Using Timecode."] : []),
+      "Media Pool: right-click the timeline > Timelines > Import > Timeline Markers from EDL → the .markers.edl.",
+      "Resolve Studio 21.1+ connected through File > Setup AI Assistants: ask its MCP tools to do the import, grade and render. See references/davinci-resolve.md.",
+      "Final file from Resolve → demo_export {video, preset} for the platform version.",
+    ] });
 }));
 
 server.registerTool("demo_frames", {

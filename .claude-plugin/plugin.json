@@ -1,6 +1,6 @@
 {
   "name": "demo-recorder",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Script, record and edit professional demo videos of any website or web app. 2× capture with a full action log; a HyperFrames studio engine cuts it like a motion designer: browser window on a clean ground, eased camera with auto shots, smooth cursor, caption band, callouts beside their target, chapters, kinetic intro/outro, speed ramps, sound, 16:9 and 9:16; editing rules enforced and layout checked. Includes the demo-recorder MCP server and the demo-video skill.",
   "author": {
     "name": "khang-nyb",
