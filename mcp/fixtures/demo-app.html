@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Acme Ops — Đơn hàng</title>
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --brand:#2457f5; --ok:#16a34a; --warn:#d97706; }
+  * { box-sizing:border-box; margin:0; padding:0 }
+  body { font:15px/1.5 system-ui, "Segoe UI", "Noto Sans", sans-serif; color:var(--ink); background:var(--bg); display:grid; grid-template-columns:220px 1fr; min-height:100vh }
+  aside { background:#0f172a; color:#cbd5e1; padding:22px 16px }
+  aside h1 { color:#fff; font-size:17px; margin-bottom:26px; letter-spacing:-.01em }
+  aside a { display:block; padding:9px 12px; border-radius:8px; color:inherit; text-decoration:none; margin-bottom:2px }
+  aside a.on { background:#1e293b; color:#fff }
+  main { padding:26px 32px }
+  .top { display:flex; align-items:center; gap:12px; margin-bottom:22px }
+  .top h2 { font-size:22px; letter-spacing:-.02em; margin-right:auto }
+  input, select { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:9px; background:#fff; min-width:220px }
+  button { font:inherit; font-weight:600; padding:9px 16px; border-radius:9px; border:1px solid var(--line); background:#fff; cursor:pointer }
+  button.primary { background:var(--brand); border-color:var(--brand); color:#fff }
+  button:disabled { opacity:.6; cursor:progress }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px }
+  .stat b { display:block; font-size:24px; letter-spacing:-.02em }
+  .stat span { color:var(--muted); font-size:13px }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden }
+  th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--line) }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:#fafafa }
+  tr.new td { background:#eef4ff }
+  .pill { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:600 }
+  .pill.ok { background:#dcfce7; color:#166534 } .pill.wait { background:#fef3c7; color:#92400e } .pill.no { background:#fee2e2; color:#991b1b }
+  dialog { margin:auto; border:none; border-radius:14px; padding:24px; width:420px; box-shadow:0 30px 80px rgba(0,0,0,.25) }
+  dialog::backdrop { background:rgba(15,23,42,.35) }
+  dialog h3 { margin-bottom:14px }
+  dialog label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px }
+  dialog input { width:100% }
+  .actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px }
+  .toast { position:fixed; right:28px; bottom:28px; background:#111827; color:#fff; padding:12px 18px; border-radius:10px; font-weight:600; opacity:0; transform:translateY(10px); transition:all .3s }
+  .toast.show { opacity:1; transform:none }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid #fff; border-right-color:transparent; border-radius:50%; animation:s 0.8s linear infinite; vertical-align:-2px; margin-right:6px }
+  @keyframes s { to { transform:rotate(360deg) } }
+</style>
+</head>
+<body>
+<aside><h1>Acme Ops</h1><a class="on" href="#">Đơn hàng</a><a href="#">Khách hàng</a><a href="#">Kho</a><a href="#">Báo cáo</a></aside>
+<main>
+  <div class="top">
+    <h2>Đơn hàng</h2>
+    <input id="q" placeholder="Tìm theo khách hàng…">
+    <select id="st" aria-label="Trạng thái"><option value="">Mọi trạng thái</option><option>Đã giao</option><option>Đang xử lý</option><option>Đã huỷ</option></select>
+    <button class="primary" id="new">+ Tạo đơn</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Doanh thu hôm nay</span><b id="rev">48.200.000 ₫</b></div>
+    <div class="stat"><span>Đơn mới</span><b id="cnt">23</b></div>
+    <div class="stat"><span>Tỉ lệ giao đúng hạn</span><b>96,4%</b></div>
+  </div>
+  <table><thead><tr><th>Mã</th><th>Khách hàng</th><th>Ngày</th><th>Số tiền</th><th>Trạng thái</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<dialog id="dlg" aria-label="Tạo đơn mới">
+  <h3>Tạo đơn mới</h3>
+  <label for="cust">Khách hàng</label><input id="cust" placeholder="Tên khách hàng">
+  <label for="amt">Số tiền (₫)</label><input id="amt" placeholder="0">
+  <div class="actions"><button id="cancel">Huỷ</button><button class="primary" id="save">Lưu đơn</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+<script>
+const data = [
+  ["#1041","Nguyễn Thu Hà","17/11","3.450.000 ₫","Đã giao"],["#1040","Trần Minh Quân","17/11","12.900.000 ₫","Đang xử lý"],
+  ["#1039","Lê Hoàng Anh","16/11","780.000 ₫","Đã giao"],["#1038","Phạm Gia Bảo","16/11","5.200.000 ₫","Đã huỷ"],
+  ["#1037","Võ Ngọc Lan","16/11","2.150.000 ₫","Đã giao"],["#1036","Đặng Quốc Việt","15/11","9.600.000 ₫","Đang xử lý"],
+  ["#1035","Bùi Thanh Tâm","15/11","1.320.000 ₫","Đã giao"],["#1034","Hoàng Mai Linh","15/11","4.480.000 ₫","Đã giao"],
+];
+const cls = (s) => s === "Đã giao" ? "ok" : s === "Đã huỷ" ? "no" : "wait";
+function draw(){
+  const q = document.getElementById("q").value.toLowerCase(), st = document.getElementById("st").value;
+  document.getElementById("rows").innerHTML = data.filter(r => (!q || r[1].toLowerCase().includes(q)) && (!st || r[4] === st))
+    .map(r => `<tr class="${r.isNew ? "new" : ""}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><span class="pill ${cls(r[4])}">${r[4]}</span></td></tr>`).join("");
+}
+draw();
+document.getElementById("q").oninput = draw; document.getElementById("st").onchange = draw;
+const dlg = document.getElementById("dlg");
+document.getElementById("new").onclick = () => dlg.showModal();
+document.getElementById("cancel").onclick = () => dlg.close();
+document.getElementById("save").onclick = () => {
+  const b = document.getElementById("save"); b.disabled = true; b.innerHTML = '<span class="spin"></span>Đang xử lý…';
+  setTimeout(() => {
+    const amt = Number(document.getElementById("amt").value.replace(/\D/g, "") || 0);
+    const row = ["#1042", document.getElementById("cust").value || "Khách lẻ", "18/11", amt.toLocaleString("vi-VN") + " ₫", "Đang xử lý"]; row.isNew = true;
+    data.unshift(row); document.getElementById("q").value = ""; document.getElementById("st").value = ""; draw();
+    document.getElementById("cnt").textContent = "24";
+    document.getElementById("rev").textContent = (48200000 + amt).toLocaleString("vi-VN") + " ₫";
+    dlg.close(); b.disabled = false; b.textContent = "Lưu đơn";
+    const t = document.getElementById("toast"); t.textContent = "✓ Đã tạo đơn #1042"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600);
+  }, 4500);
+};
+</script>
+</body>
+</html>

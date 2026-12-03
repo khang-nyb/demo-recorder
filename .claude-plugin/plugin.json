@@ -1,10 +1,25 @@
 {
   "name": "demo-recorder",
-  "version": "1.0.0",
-  "description": "Record captioned demo videos (MP4) of any website or web app: Playwright drives a headless browser, ffmpeg renders a title card and fast-forwards long waits. Includes the demo-recorder MCP server and the demo-video skill.",
-  "author": { "name": "khang-nyb", "email": "khang@nanyangbiologics.com" },
+  "version": "3.0.0",
+  "description": "Script, record and edit professional demo videos of any website or web app. 2× capture with a full action log; a HyperFrames studio engine cuts it like a motion designer: browser window on a clean ground, eased camera with auto shots, smooth cursor, caption band, callouts beside their target, chapters, kinetic intro/outro, speed ramps, sound, 16:9 and 9:16; editing rules enforced and layout checked. Includes the demo-recorder MCP server and the demo-video skill.",
+  "author": {
+    "name": "khang-nyb",
+    "email": "khang@nanyangbiologics.com"
+  },
   "homepage": "https://github.com/khang-nyb/demo-recorder",
   "repository": "https://github.com/khang-nyb/demo-recorder",
   "license": "MIT",
-  "keywords": ["demo", "video", "playwright", "ffmpeg", "screen-recording", "mcp"]
+  "keywords": [
+    "demo",
+    "ffmpeg",
+    "hyperframes",
+    "mcp",
+    "motion-graphics",
+    "playwright",
+    "screen-recording",
+    "screen-studio",
+    "video",
+    "video-editing",
+    "zoom"
+  ]
 }

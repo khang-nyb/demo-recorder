@@ -1,13 +1,19 @@
 {
   "name": "demo-recorder",
-  "owner": { "name": "khang-nyb", "email": "khang@nanyangbiologics.com" },
-  "metadata": { "description": "Demo video recording for Claude Code (MCP + skill)", "version": "1.0.0" },
+  "owner": {
+    "name": "khang-nyb",
+    "email": "khang@nanyangbiologics.com"
+  },
+  "metadata": {
+    "description": "Demo video recording for Claude Code (MCP + skill)",
+    "version": "3.0.0"
+  },
   "plugins": [
     {
       "name": "demo-recorder",
       "source": "./",
-      "description": "Record captioned demo videos (MP4) of any website or web app with Playwright + ffmpeg.",
-      "version": "1.0.0",
+      "description": "Script, record and edit professional demo videos of any web app: 2× capture, HyperFrames studio engine (camera, cursor, captions, callouts, chapters, sound), 16:9 and 9:16.",
+      "version": "3.0.0",
       "category": "productivity"
     }
   ]

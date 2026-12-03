@@ -1,14 +1,23 @@
 {
   "name": "demo-recorder-mcp",
-  "version": "1.0.0",
-  "description": "MCP server: drive a browser with Playwright, record a captioned demo video, render it to MP4 with ffmpeg (title card + fast-forwarded waits).",
+  "version": "3.0.0",
+  "description": "MCP server: drive a browser with Playwright, record a demo, and edit it into an MP4 with ffmpeg (cards, captions, callouts, zoom/pan, cuts, speed-ups).",
   "type": "module",
   "main": "server.mjs",
-  "bin": { "demo-recorder-mcp": "server.mjs" },
-  "scripts": { "start": "node server.mjs", "check": "node selfcheck.mjs" },
+  "bin": {
+    "demo-recorder-mcp": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node selfcheck.mjs"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.24.3",
     "playwright": "1.57.0",
-    "zod": "^3.25.0"
+    "zod": "^3.25.0",
+    "hyperframes": "0.9.61"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

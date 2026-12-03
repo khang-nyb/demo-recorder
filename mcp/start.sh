@@ -3,7 +3,8 @@
 # Playwright Chromium build it needs. stdout is the MCP channel, so all setup output goes to stderr.
 set -e
 cd "$(dirname "$0")"
-if [ ! -d node_modules/@modelcontextprotocol ] || [ ! -d node_modules/playwright ]; then
+node -e "process.exit(+process.versions.node.split('.')[0] >= 22 ? 0 : 1)" || echo "[demo-recorder] WARNING: Node >= 22 is needed for the studio engine (HyperFrames); the fast engine still works." >&2
+if [ ! -d node_modules/@modelcontextprotocol ] || [ ! -d node_modules/playwright ] || [ ! -d node_modules/hyperframes ]; then
   echo "[demo-recorder] installing dependencies (first run)…" >&2
   npm ci --omit=dev --no-audit --no-fund >&2 2>&1 || npm install --omit=dev --no-audit --no-fund >&2 2>&1
 fi

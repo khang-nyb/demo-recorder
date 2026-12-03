@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 /**
- * End-to-end self check: starts the MCP server over stdio (like Claude Code does), records a
- * small local page (caption, fill, select, click, a fast-forwarded wait), renders the MP4 and
- * a contact sheet. Exit code 0 = everything works (Playwright + Chromium + ffmpeg + MCP).
+ * End-to-end self check, the way Claude drives it: MCP over stdio → record a realistic app
+ * (fixtures/demo-app.html) with captions, typing, a dropdown, a modal, a slow save that is
+ * fast-forwarded, directed zoom / spotlight / callouts → demo_finish (studio engine) →
+ * demo_preview stills → demo_render re-cut (chapters, freeze, outro) → demo_frames.
+ *   node selfcheck.mjs            full run (studio engine, ~2–4 min)
+ *   node selfcheck.mjs --fast     ffmpeg engine only (no HyperFrames)
+ * Exit 0 = everything works. Files stay in the printed folder.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -10,46 +14,79 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+const fast = process.argv.includes("--fast");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "demo-recorder-check-"));
-const page = path.join(dir, "page.html");
-fs.writeFileSync(page, `<!doctype html><meta charset="utf-8"><body style="font:16px system-ui;padding:120px 60px">
-<h1>Demo recorder self-check</h1>
-<label>Tên <input id="name" placeholder="Nhập tên"></label>
-<select id="kind"><option>Edge</option><option>Key join</option></select>
-<button id="go" onclick="this.disabled=true;setTimeout(()=>{document.getElementById('out').textContent='Xong: '+document.getElementById('name').value+' · '+document.getElementById('kind').value;this.disabled=false},4000)">Chạy</button>
-<p id="out"></p><section style="margin-top:900px"><h2 id="pricing">Pricing</h2><p>Section further down (website-tour scroll)</p></section></body>`);
+const app = `file://${path.join(import.meta.dirname, "fixtures", "demo-app.html")}`;
 
-const client = new Client({ name: "selfcheck", version: "1.0.0" });
+const client = new Client({ name: "selfcheck", version: "3.0.0" });
 await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(import.meta.dirname, "server.mjs")], env: { ...process.env, DEMO_RECORDER_OUT_DIR: dir } }));
 const call = async (name, args = {}) => {
-  const result = await client.callTool({ name, arguments: args });
+  const t = Date.now();
+  const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 30 * 60_000 });
   const text = result.content.filter((c) => c.type === "text").map((c) => c.text).join("\n");
   if (result.isError) throw new Error(`${name}: ${text}`);
-  console.log(`✔ ${name}${text ? ` → ${text.split("\n")[0].slice(0, 120)}` : ""}`);
-  return result;
+  console.log(`✔ ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)${text ? ` → ${text.split("\n")[0].slice(0, 110)}` : ""}`);
+  return { result, text };
 };
+const saveImage = (res, file) => { const img = res.result.content.find((c) => c.type === "image"); if (img) fs.writeFileSync(file, Buffer.from(img.data, "base64")); return file; };
+
 try {
   const tools = await client.listTools();
-  console.log(`tools: ${tools.tools.map((t) => t.name).join(", ")}`);
-  await call("demo_start", { name: "selfcheck", url: `file://${page}`, width: 1280, height: 720 });
-  await call("demo_caption", { text: "Tự kiểm tra: gõ, chọn, bấm và chờ (đoạn chờ được tua nhanh)", holdMs: 1500 });
-  await call("demo_fill", { target: { placeholder: "Nhập tên" }, value: "Khang", typeDelayMs: 60 });
-  await call("demo_select", { target: { selector: "#kind" }, option: "Key join" });
-  await call("demo_click", { target: { role: "button", name: "Chạy" } });
-  await call("demo_wait", { target: { selector: "#go" }, state: "enabled", fastForward: 8 });
-  await call("demo_mark", { name: "done" });
-  await call("demo_scroll", { target: { text: "Pricing" } });
-  await call("demo_scroll", { deltaY: -400 });
+  console.log(`tools (${tools.tools.length}): ${tools.tools.map((t) => t.name).join(", ")}\n`);
+  await call("demo_start", { name: "orders", url: app });
+  await call("demo_mark", { name: "find" });
+  await call("demo_caption", { text: "Tìm nhanh một khách hàng ngay trên danh sách đơn", holdMs: 1800 });
+  await call("demo_fill", { target: { placeholder: "Tìm theo khách hàng…" }, value: "Minh", typeDelayMs: 70 });
+  await call("demo_wait", { ms: 900 });
+  await call("demo_zoom", { target: { role: "row", name: "/Trần Minh Quân/" }, holdMs: 2400 });
+  await call("demo_fill", { target: { placeholder: "Tìm theo khách hàng…" }, value: "" });
+  await call("demo_select", { target: { label: "Trạng thái" }, option: "Đã giao" });
+  await call("demo_caption", { text: "Lọc theo trạng thái: chỉ còn các đơn **đã giao**", holdMs: 2200 });
+  await call("demo_select", { target: { label: "Trạng thái" }, option: "Mọi trạng thái" });
+  await call("demo_mark", { name: "create" });
+  await call("demo_caption", { text: "Tạo đơn mới mất chưa tới 10 giây", holdMs: 1500 });
+  await call("demo_click", { target: { role: "button", name: "+ Tạo đơn" } });
+  await call("demo_fill", { target: { label: "Khách hàng" }, value: "Công ty Sao Mai", typeDelayMs: 55 });
+  await call("demo_fill", { target: { label: "Số tiền (₫)" }, value: "7500000", typeDelayMs: 60 });
+  await call("demo_click", { target: { role: "button", name: "Lưu đơn" } });
+  await call("demo_wait", { target: { selector: "#toast.show" }, fastForward: 6 });
+  await call("demo_mark", { name: "result" });
+  await call("demo_highlight", { target: { selector: "tr.new" }, holdMs: 1800 });
+  await call("demo_callout", { target: { selector: "#rev" }, title: "Cập nhật ngay", text: "Doanh thu và số đơn tăng **tức thì**", holdMs: 2600 });
+  await call("demo_press", { key: "Escape" });
+  await call("demo_caption", { text: "Đơn mới nằm đầu danh sách, chờ xử lý", holdMs: 2000 });
   const shot = await call("demo_screenshot", {});
-  if (!shot.content.some((c) => c.type === "image")) throw new Error("screenshot returned no image");
-  await call("demo_caption", { text: "Hoàn tất", holdMs: 1200 });
-  const finished = await call("demo_finish", { title: "Demo recorder", subtitle: "Self-check · caption · cursor · tua nhanh", footer: "tools/demo-recorder-mcp" });
-  const info = JSON.parse(finished.content[0].text);
-  if (!fs.existsSync(info.output) || info.duration < 5) throw new Error(`bad output ${JSON.stringify(info)}`);
-  if (!(info.duration < info.rawDuration + 4)) throw new Error("fast-forward did not shorten the video");
-  const sheet = await call("demo_frames", { video: info.output, times: [1, 5, info.duration - 1], width: 480 });
-  fs.writeFileSync(path.join(dir, "sheet.png"), Buffer.from(sheet.content[0].data, "base64"));
-  console.log(`\nOK  mp4=${info.output}  raw=${info.rawDuration.toFixed(1)}s → final=${info.duration.toFixed(1)}s (incl. 4s title)\n    sheet=${path.join(dir, "sheet.png")}`);
+  if (!shot.result.content.some((c) => c.type === "image")) throw new Error("screenshot returned no image");
+
+  const fin = await call("demo_finish", {
+    title: "Quản lý đơn hàng **nhanh hơn**", kicker: "Acme Ops", subtitle: "Tìm, lọc và tạo đơn trong một màn hình",
+    outro: { title: "Thử Acme Ops ngay hôm nay", subtitle: "acme.example/ops" }, ...(fast ? { engine: "fast" } : {}),
+  });
+  const info = JSON.parse(fin.text);
+  if (!fs.existsSync(info.output) || !(info.duration > 10)) throw new Error(`bad output ${fin.text.slice(0, 600)}`);
+  console.log(`\nfirst cut: ${info.output} ${info.duration?.toFixed?.(1)}s, notes: ${JSON.stringify(info.notes ?? [])}, check: ${JSON.stringify(info.check?.findings?.slice?.(0, 5) ?? null)}\n`);
+
+  const tl = JSON.parse((await call("demo_timeline", { session: info.session })).text);
+  const click = tl.events.find((e) => e.kind === "click");
+  if (!click?.box || !click.clickAt) throw new Error("click event lacks box / click time");
+  if (!(tl.cursorMoves > 4)) throw new Error("cursor path not logged");
+
+  if (!fast) {
+    const prev = await call("demo_preview", { session: info.session, at: [1.2, "mark:find+2", `event:${click.id}`, "mark:result+1", "mark:result+3.5", "end-0.5"] });
+    saveImage(prev, path.join(dir, "preview.jpg"));
+  }
+  const re = await call("demo_render", {
+    session: info.session,
+    edit: {
+      chapters: [{ at: "mark:find", kicker: "Bước 1", title: "Tìm & lọc" }, { at: "mark:create", kicker: "Bước 2", title: "Tạo đơn" }],
+      freeze: [{ at: "mark:result+0.4", seconds: 1.2 }],
+      ...(fast ? { engine: "fast" } : {}),
+    },
+  });
+  const r2 = JSON.parse(re.text);
+  const frames = await call("demo_frames", { session: info.session, at: ["mark:find+1.5", `event:${click.id}`, "mark:result+2"] });
+  saveImage(frames, path.join(dir, "frames.png"));
+  console.log(`\nOK  final=${r2.output} ${r2.duration?.toFixed?.(1)}s  engine=${r2.engine}  render=${r2.renderSeconds}s\n    notes=${JSON.stringify(r2.notes ?? [])}\n    files=${JSON.stringify(r2.files ?? {})}\n    folder=${dir}`);
 } finally {
   await client.close();
 }
